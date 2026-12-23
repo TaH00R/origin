@@ -1,0 +1,13 @@
+{
+  "name": "tahoor-link-in-bio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": "24.x"},
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "dev": "node --env-file-if-exists=.env scripts/dev.ts",
+    "spotify:auth": "node --env-file-if-exists=.env scripts/spotify-auth.ts",
+    "test": "node --test tests/*.test.ts"
+  }
+}
