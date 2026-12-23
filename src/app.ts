@@ -30,14 +30,15 @@ function icon(name: string) {
   return svg;
 }
 
-if (config.profilePicture) {
-  const url = safeUrl(config.profilePicture, ["http:", "https:"]);
-  if (url) {
-    photo.addEventListener("load", () => { photo.hidden = false; });
-    photo.addEventListener("error", () => { photo.hidden = true; });
-    photo.src = url;
-  }
+const photoNumber = 1 + Math.floor(Math.random() * config.profilePictureCount);
+const photoUrl = safeUrl(config.profilePicture || `/assets/pfp${photoNumber}.jpeg`, ["http:", "https:"]);
+if (photoUrl) {
+  photo.addEventListener("load", () => { photo.hidden = false; });
+  photo.addEventListener("error", () => { photo.hidden = true; });
+  photo.src = photoUrl;
 }
+const quote = config.quotes[Math.floor(Math.random() * config.quotes.length)];
+$("quote").textContent = `“${quote}”`;
 for (const social of config.social) {
   if (!social.url || !icons.has(social.icon)) continue;
   const url = safeUrl(social.url, ["https:", "mailto:"]);
@@ -92,7 +93,8 @@ function render(data: Listening) {
     for (let i = 0; i < 4; i++) equalizer.append(document.createElement("i"));
     status.append(equalizer, "CURRENTLY LISTENING");
   } else {
-    status.append(icon(available ? "history" : "music"), available ? "LAST PLAYED" : "MUSIC");
+    const label = data.state === "last_known" ? "LAST KNOWN TRACK" : available ? "LAST PLAYED" : "MUSIC";
+    status.append(icon(available ? "history" : "music"), label);
   }
   card.hidden = !available;
   empty.hidden = available;
@@ -116,7 +118,7 @@ function render(data: Listening) {
     else cover.removeAttribute("src");
   }
   $("playing-progress").hidden = !live;
-  $("last-played").hidden = live;
+  $("last-played").hidden = data.state !== "last_played";
   $("duration").textContent = clock(track.durationMs);
   tick();
 }
@@ -126,11 +128,16 @@ async function refresh() {
   if (pending || document.hidden) return;
   pending = true;
   try {
-    const response = await fetch("/api/spotify", { signal: AbortSignal.timeout(8000) });
+    const response = await fetch("/api/spotify", { signal: AbortSignal.timeout(25_000) });
     if (!response.ok) throw new Error("Spotify unavailable");
-    render(await response.json() as Listening);
+    const data = await response.json() as Listening;
+    if (data.state === "unavailable" && current.state !== "unavailable") {
+      render({ state: "last_known", track: current.track });
+    } else {
+      render(data);
+    }
   } catch {
-    render({ state: "unavailable" });
+    if (current.state !== "unavailable") render({ state: "last_known", track: current.track });
   } finally { pending = false; }
 }
 void refresh();

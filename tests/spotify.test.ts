@@ -66,6 +66,28 @@ test("cache expires and updates playback",async()=>{
   assert.equal((await get()).state,"last_played");
   assert.equal(calls.filter(x=>x.includes("/api/token")).length,1);
 });
+test("a temporary Spotify failure keeps the last known track and recovers", async () => {
+  let time = 100000;
+  let playback = Response.json({ is_playing: true, item: track, progress_ms: 6000 });
+  const { calls, fetcher } = mock(() => playback);
+  const get = createSpotifyService(env, fetcher, () => time);
+  const initial = await get();
+  assert.equal(initial.state, "playing");
+
+  time += 15000;
+  playback = new Response(null, { status: 429, headers: { "retry-after": "60" } });
+  const fallback = await get();
+  assert.deepEqual(fallback, { state: "last_known", track: "track" in initial ? initial.track : null });
+  time += 15000;
+  assert.deepEqual(await get(), fallback);
+  assert.equal(calls.length, 3);
+
+  time += 45000;
+  playback = Response.json({ is_playing: true, item: { ...track, id: "next", name: "Next song" }, progress_ms: 1000 });
+  const recovered = await get();
+  assert.equal(recovered.state, "playing");
+  assert.equal("track" in recovered && recovered.track.id, "next");
+});
 test("rate-limit retry window respected",async()=>{
   let time=100000;
   const {calls,fetcher}=mock(()=>new Response(null,{status:429,headers:{"retry-after":"60"}}));

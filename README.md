@@ -30,7 +30,8 @@ The build uses Node's built-in TypeScript stripping to emit browser-native JavaS
 
 ## Personalize
 
-- Replace `public/assets/pfp.jpeg` to change your profile picture, or set `profilePicture` in `src/config.ts` to another image URL.
+- The page randomly selects a profile picture from `public/assets/pfp1.jpeg` through `pfp8.jpeg` on each load. Add numbered images and update `profilePictureCount` in `src/config.ts` to include more, or set `profilePicture` to use a specific image URL.
+- Edit the ten rotating footer quotes in `src/config.ts`.
 - Add your Instagram, Spotify profile, LinkedIn and email URLs in `src/config.ts`. Empty social URLs are hidden, rather than displayed as nonfunctional icons. Email should use `mailto:you@example.com`.
 - Edit the four primary links in `public/index.html`. The initial destinations are portfolio.tahoor.dev, github.com/TaH00R, arch.tahoor.dev and itremembers.live, as in the approved design. Verify these destinations before publishing.
 - Update the bio in `public/index.html`.
@@ -63,9 +64,9 @@ The API uses the authorization-code refresh flow and these endpoints:
 - `GET /v1/me/player/currently-playing`
 - `GET /v1/me/player/recently-played?limit=1`
 
-If a song is actively playing, it returns that song only. If paused, idle, or listening to unsupported content such as a podcast, it returns the most recent song from Spotify's track history. Spotify may take time to record a completed play. If credentials are missing, there is no recent track, or Spotify rejects the request, the widget displays an honest unavailable state.
+If a song is actively playing, it returns that song only. If paused, idle, or listening to unsupported content such as a podcast, it returns the most recent song from Spotify's track history. Spotify may take time to record a completed play. If a refresh fails, the widget displays the last known track when available and waits for the next successful refresh. If no track has been loaded, it displays an unavailable state.
 
-The browser polls every 30 seconds while visible and refreshes on return to the tab. The endpoint uses in-memory request deduplication, token caching, a short response cache and rate-limit backoff. Vercel's CDN cache reduces repeat upstream calls. This is near-live, not an instantaneous streaming connection. Cold starts can lose in-memory cache state. No audio is streamed or played. Artwork is displayed unmodified and the track links to Spotify.
+The browser polls every 15 seconds while visible and refreshes on return to the tab. The endpoint uses in-memory request deduplication, token caching, a short response cache and rate-limit backoff. Vercel's CDN cache reduces repeat upstream calls. Cold starts can lose in-memory cache state. The Spotify label links to the Spotify profile, and the track card links to the song.
 
 If Spotify revokes or rotates your stored refresh token, rerun the authorization helper and update your deployment's secrets. A rotated token received during a warm server invocation is used in memory; there is no persistent token database.
 
@@ -95,8 +96,8 @@ public/             HTML, CSS, favicon, grain and any profile photo
 src/config.ts       Public profile and social configuration
 src/app.ts          Browser interactions and listening state
 src/types.ts        Shared track and response types
-server/spotify.ts   Server-only Spotify client, cache and state logic
-api/spotify.ts      Vercel function
+server/spotify.ts   Export of the Spotify service for tests
+api/spotify.ts      Vercel function, Spotify client, cache and state logic
 scripts/            Build, local preview and OAuth setup
 tests/              Mocked Spotify service tests
 vercel.json         Deployment settings

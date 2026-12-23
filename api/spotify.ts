@@ -89,9 +89,9 @@ export function createSpotifyService(env: Env, fetcher: typeof fetch = fetch, no
         const timestamp = Date.parse(last?.played_at ?? "");
         cached = lastTrack ? { state: "last_played", track: lastTrack, playedAt: Number.isFinite(timestamp) ? timestamp : null } : unavailable;
       }
-      cooldown = 25_000;
+      cooldown = 10_000;
     } catch (error) {
-      cached = unavailable;
+      if (cached.state !== "unavailable") cached = { state: "last_known", track: cached.track };
       if (error instanceof SpotifyError && error.retryAfter) cooldown = Math.max(cooldown, error.retryAfter * 1000);
     }
     cacheExpires = now() + cooldown;
@@ -115,7 +115,7 @@ export default {
     return Response.json(result, {
       headers: {
         "Cache-Control": "public, max-age=0, must-revalidate",
-        "CDN-Cache-Control": result.state === "unavailable" ? "public, s-maxage=15" : "public, s-maxage=25",
+        "CDN-Cache-Control": result.state === "playing" || result.state === "last_played" ? "public, s-maxage=10" : "public, s-maxage=15",
         "X-Content-Type-Options": "nosniff"
       }
     });
