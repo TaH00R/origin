@@ -65,3 +65,18 @@ progress::-moz-progress-bar{background:var(--accent)}
 @media(min-width:600px) and (max-height:900px){.page{padding-top:20px;padding-bottom:20px}.profile{padding:16px 0 18px}.avatar{width:84px;height:84px;margin-bottom:9px}h1{font-size:40px}.links{gap:7px}.link-card{min-height:54px;padding:8px 10px}.link-icon{width:34px;height:34px}.socials{margin:14px 0 12px}.music{margin-top:16px;padding-top:12px}.footer{padding-top:16px}}
 @media(max-width:340px){.page{padding-inline:16px}.link-card{gap:9px}.track{gap:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Anonymous message card */
+.message-card>summary{list-style:none;cursor:pointer;user-select:none}
+.message-card>summary::-webkit-details-marker{display:none}
+.message-card>summary:focus-visible,.message-card textarea:focus-visible,.message-card button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.message-card .message-chevron{color:var(--accent);width:18px;height:18px;transition:transform .16s}
+.message-card[open] .message-chevron{transform:rotate(180deg)}
+.message-form{margin-top:7px;padding:12px;background:var(--surface);border:1px solid #59202a;border-radius:10px;display:grid;gap:10px;animation:enter .2s ease-out}
+.message-form textarea{width:100%;min-width:0;min-height:96px;resize:vertical;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;font:400 14px/1.5 Inter,system-ui,sans-serif}
+.message-form textarea::placeholder{color:var(--muted)}
+.message-form button{justify-self:end;background:#1c0d10;color:var(--text);border:1px solid #59202a;border-radius:6px;padding:9px 16px;min-height:40px;font:500 12px var(--mono);cursor:pointer}
+.message-form button:hover{border-color:var(--accent)}
+.message-form button:disabled{opacity:.6;cursor:wait}
+.message-feedback{font:400 10px/1.5 var(--mono);color:var(--muted);margin:0;overflow-wrap:anywhere}
+.message-feedback:empty{display:none}
