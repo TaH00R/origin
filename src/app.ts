@@ -176,8 +176,28 @@ if (messageForm) {
         credentials: "omit",
         signal: AbortSignal.timeout(15_000),
       });
-      const result = await response.json() as { success?: boolean };
-      if (!response.ok || result.success !== true) throw new Error("Message not sent");
+      const result = await response.json().catch(() => null) as {
+        success?: boolean;
+        message?: string;
+        body?: { message?: string };
+        error?: string;
+      } | null;
+      if (!response.ok || result?.success !== true) {
+        // Web3Forms also uses 429 for temporary anti-spam rate limits, so
+        // only show the quota joke when the provider explicitly says so.
+        const reason = [result?.message, result?.body?.message, result?.error]
+          .filter((value): value is string => typeof value === "string").join(" ");
+        if (/\bquota\b|\bmonthly\b.{0,50}\b(?:limit|submissions?|messages?|emails?)\b|\b(?:submission|plan|account) limit\b/i.test(reason)
+          && /\b(?:exceeded|exhausted|reached|depleted|used up|used all|over the limit|no remaining|no more|upgrade)\b/i.test(reason)) {
+          feedback.textContent = "this developer is too broke to receive more messages this month. please donate to keep him emotionally available.";
+          return;
+        }
+        if (response.status === 429) {
+          feedback.textContent = "too many messages too quickly. please try again later.";
+          return;
+        }
+        throw new Error("Message not sent");
+      }
       messageForm.reset();
       feedback.textContent = "your words found their way to me.";
     } catch {
