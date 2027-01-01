@@ -144,3 +144,48 @@ void refresh();
 setInterval(refresh, config.pollIntervalMs);
 setInterval(tick, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) void refresh(); });
+
+// Anonymous correspondence: no name or email is requested.
+const messageForm = document.querySelector<HTMLFormElement>("#message-form");
+if (messageForm) {
+  const message = $<HTMLTextAreaElement>("visitor-message");
+  const send = $<HTMLButtonElement>("message-send");
+  const feedback = $("message-feedback");
+  let sending = false;
+  messageForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (sending) return;
+    const text = message.value.trim();
+    if (!text || text.length > 1000) {
+      feedback.textContent = "write a message (1–1000 characters).";
+      message.focus();
+      return;
+    }
+    if ($<HTMLInputElement>("message-botcheck").checked) return;
+    sending = true;
+    send.disabled = true;
+    message.readOnly = true;
+    feedback.textContent = "sending...";
+    try {
+      const data = new FormData(messageForm);
+      data.set("message", text);
+      const response = await fetch(messageForm.action, {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(data)),
+        credentials: "omit",
+        signal: AbortSignal.timeout(15_000),
+      });
+      const result = await response.json() as { success?: boolean };
+      if (!response.ok || result.success !== true) throw new Error("Message not sent");
+      messageForm.reset();
+      feedback.textContent = "your words found their way to me.";
+    } catch {
+      feedback.textContent = "couldn't confirm delivery. please try again.";
+    } finally {
+      sending = false;
+      send.disabled = false;
+      message.readOnly = false;
+    }
+  });
+}
